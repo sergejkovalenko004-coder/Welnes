@@ -320,7 +320,7 @@ async def successful_payment(update: Update, context: ContextTypes.DEFAULT_TYPE)
 
     try:
         with db() as connection:
-            connection.execute(
+            cursor = connection.execute(
                 """INSERT OR IGNORE INTO orders
                    (telegram_id, payload, currency, total_amount,
                     telegram_charge_id, provider_charge_id)
@@ -334,6 +334,9 @@ async def successful_payment(update: Update, context: ContextTypes.DEFAULT_TYPE)
                     payment.provider_payment_charge_id or "",
                 ),
             )
+            if cursor.rowcount == 0:
+                await message.reply_text("Этот платёж уже обработан. Если материалы не пришли, напишите в поддержку.")
+                return
     except sqlite3.Error:
         logger.exception("Could not save paid order for Telegram user %s", user.id)
         await message.reply_text(
